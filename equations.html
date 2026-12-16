@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رياضيات بلا ملل - مغامرة الفضاء</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050b20;color:white;font-family:Arial;text-align:center}
+main{max-width:650px;margin:auto;padding:16px}
+h1{color:#70e8ff;font-size:26px}
+.scene{height:230px;position:relative;overflow:hidden;border:1px solid #39598a;border-radius:20px;background:radial-gradient(ellipse at top right,#422b79,#09142e 65%)}
+.star{position:absolute;background:white;border-radius:50%;animation:stars 4s linear infinite}
+@keyframes stars{from{transform:translateX(0)}to{transform:translateX(-650px)}}
+.rocket{position:absolute;left:12%;top:38%;font-size:70px;transform:rotate(45deg);animation:float 1s infinite alternate}
+@keyframes float{to{margin-top:12px}}
+.fly{animation:fly .8s forwards}
+@keyframes fly{to{left:110%;transform:rotate(45deg) scale(.5)}}
+.gate{position:absolute;right:12%;top:18%;height:150px;width:65px;border:7px solid #46dfff;border-radius:50%;box-shadow:0 0 25px #46dfff}
+.open{border-color:#40ff88;box-shadow:0 0 40px #40ff88}
+.stats{display:flex;justify-content:space-between;padding:15px 0}
+.track{height:9px;background:#26344e;border-radius:10px}
+#bar{height:100%;width:0;background:#42e8ae;border-radius:10px;transition:.4s}
+#eq{font-size:36px;font-weight:bold;margin:24px;direction:ltr}
+#answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{border:0;border-radius:12px;padding:16px;background:#233f69;color:white;font-size:22px;cursor:pointer}
+button:active{transform:scale(.96)}
+.start{background:#35dcb0;color:#052b22;width:100%;font-weight:bold}
+#msg{min-height:55px;padding:15px;color:#ffdf79}
+#hint{font-size:16px;width:100%;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<h1>🚀 مغامرة الفضاء</h1>
+<p>رياضيات بلا ملل | الصف السابع</p>
+<p>حل المعادلات ذات الخطوة الواحدة</p>
+<div class="scene" id="scene">
+<div class="gate" id="gate"></div>
+<div class="rocket" id="rocket">🚀</div>
+</div>
+<div class="stats">
+<span id="level">المرحلة 1/10</span>
+<span id="score">⭐ 0</span>
+<span id="life">❤️❤️❤️</span>
+</div>
+<div class="track"><div id="bar"></div></div>
+<p id="mission">أنقذ المجرة وافتح البوابات الفضائية!</p>
+<div id="eq"></div>
+<div id="answers"></div>
+<div id="msg"></div>
+<button class="start" id="start" onclick="start()">ابدأ المغامرة</button>
+<button id="hint" hidden onclick="hint()">💡 مساعدة</button>
+<p>إعداد المعلم عمر أحمد</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+for(let i=0;i<90;i++){
+let s=document.createElement('div');
+s.className='star';
+s.style.left=Math.random()*200+'%';
+s.style.top=Math.random()*100+'%';
+s.style.width=s.style.height=(1+Math.random()*3)+'px';
+s.style.animationDelay=-Math.random()*4+'s';
+$('scene').prepend(s);
+}
+const questions=[
+['x + 5 = 12',7,[5,7,17,6],'اطرح 5 من الطرفين'],
+['x - 8 = 4',12,[4,-4,12,8],'أضف 8 إلى الطرفين'],
+['3x = 21',7,[7,18,24,6],'اقسم الطرفين على 3'],
+['x ÷ 4 = 6',24,[10,24,2,18],'اضرب الطرفين في 4'],
+['x + 9 = 3',-6,[6,12,-6,-12],'اطرح 9 من الطرفين'],
+['x - 7 = -10',-3,[-17,3,-3,17],'أضف 7 إلى الطرفين'],
+['-5x = 30',-6,[6,-6,25,-25],'اقسم الطرفين على -5'],
+['x ÷ 3 = -8',-24,[-11,24,-24,-5],'اضرب الطرفين في 3'],
+['x + 0.5 = 0.75',0.25,[0.25,0.5,1.25,0.75],'اطرح 0.5 من الطرفين'],
+['0.5x = 4',8,[2,4.5,8,20],'اقسم الطرفين على 0.5']
+];
+let n=0,points=0,lives=3,locked=false;
+function stats(){
+$('level').textContent='المرحلة '+Math.min(n+1,10)+'/10';
+$('score').textContent='⭐ '+points;
+$('life').textContent='❤️'.repeat(lives)+'🖤'.repeat(3-lives);
+$('bar').style.width=n*10+'%';
+}
+function start(){
+n=0;points=0;lives=3;
+$('start').hidden=true;
+$('hint').hidden=false;
+show();
+}
+function show(){
+locked=false;
+stats();
+$('rocket').className='rocket';
+$('gate').className='gate';
+$('mission').textContent='اختر قيمة x لفتح البوابة';
+$('eq').textContent=questions[n][0];
+$('msg').textContent='';
+$('answers').innerHTML='';
+questions[n][2].forEach(v=>{
+let b=document.createElement('button');
+b.textContent=v;
+b.onclick=()=>answer(v,b);
+$('answers').appendChild(b);
+});
+}
+function sound(ok){
+try{
+let a=new(window.AudioContext||window.webkitAudioContext)();
+let o=a.createOscillator(),g=a.createGain();
+o.connect(g);g.connect(a.destination);
+o.frequency.value=ok?700:150;
+g.gain.value=.08;
+o.start();o.stop(a.currentTime+.25);
+o.onended=()=>a.close();
+}catch(e){}
+}
+function answer(v,b){
+if(locked)return;
+if(v===questions[n][1]){
+locked=true;
+points+=100;
+b.style.background='#159b62';
+$('gate').className='gate open';
+$('rocket').className='rocket fly';
+$('msg').textContent='أحسنت! فتحت البوابة +100 نقطة';
+sound(true);
+stats();
+setTimeout(()=>{
+n++;
+if(n===10)finish(true);
+else show();
+},1000);
+}else{
+lives--;
+b.style.background='#a52b42';
+b.disabled=true;
+sound(false);
+stats();
+$('msg').textContent='حاول مجدداً: '+questions[n][3];
+if(lives===0)finish(false);
+}
+}
+function hint(){
+if(!locked)$('msg').textContent=questions[n][3];
+}
+function finish(win){
+locked=true;
+stats();
+$('answers').innerHTML='';
+$('eq').textContent=win?'🏆':'💫';
+$('mission').textContent=win?'تهانينا! أنقذت المجرة':'انتهت المحاولات';
+$('msg').textContent='مجموع نقاطك: '+points+' من 1000';
+$('hint').hidden=true;
+$('start').hidden=false;
+$('start').textContent='العب مرة أخرى';
+}
+</script>
+</body>
+</html>
